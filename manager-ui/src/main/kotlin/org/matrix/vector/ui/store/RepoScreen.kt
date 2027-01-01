@@ -7,9 +7,8 @@ import androidx.compose.material.icons.rounded.LowPriority
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import org.matrix.vector.ui.ChoiceRow
+import org.matrix.vector.ui.LocalDialogLocalizer
 import org.matrix.vector.ui.ScrollingLabel
 import org.matrix.vector.ui.SheetHeading
 import androidx.compose.foundation.clickable
@@ -70,7 +69,10 @@ import org.matrix.vector.ui.PanelHeader
 import org.matrix.vector.ui.SearchField
 import org.matrix.vector.ui.R
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.ui.watch.PanelColumn
 import java.util.Locale
+import org.matrix.vector.ui.watch.emptyPanel
+import org.matrix.vector.ui.watch.rememberPanelSheetState
 
 /** The reader's current locale, for formatting dates that are stored as machine timestamps. */
 @Composable
@@ -107,7 +109,7 @@ fun RepoScreen(
     val channel by viewModel.channel.collectAsState()
 
     Scaffold { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+        PanelColumn(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
             StoreHeader(
                 catalog = catalog,
                 updates = updates,
@@ -123,7 +125,7 @@ fun RepoScreen(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                return@Column
+                return@PanelColumn
             }
 
             // A list holds its first visible row where it is when rows arrive above it, and rows do:
@@ -300,63 +302,65 @@ private fun StoreFilterSheet(
     // half-height stop — the only thing a drag on a sheet can do other than dismiss it. Material
     // caps that stop at the sheet's own height, so short sheets still open at their own height and
     // nothing gains a useless drag.
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            SheetHeading(stringResource(R.string.store_group_sort), Icons.AutoMirrored.Rounded.Sort)
-            ChoiceRow {
-                StoreSort.entries.forEach { option ->
-                    FilterChip(
-                        selected = option == sort,
-                        onClick = { onSortChange(option) },
-                        label = { Text(stringResource(option.labelRes())) },
-                    )
+        LocalDialogLocalizer.current {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                SheetHeading(stringResource(R.string.store_group_sort), Icons.AutoMirrored.Rounded.Sort)
+                ChoiceRow {
+                    StoreSort.entries.forEach { option ->
+                        FilterChip(
+                            selected = option == sort,
+                            onClick = { onSortChange(option) },
+                            label = { Text(stringResource(option.labelRes())) },
+                        )
+                    }
                 }
-            }
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            SheetHeading(
-                stringResource(R.string.store_group_priority),
-                Icons.Rounded.LowPriority,
-            )
-            ChoiceRow {
-                StorePriority.entries.forEach { priority ->
-                    val rank = priorities.indexOf(priority)
-                    FilterChip(
-                        selected = rank >= 0,
-                        onClick = { onTogglePriority(priority) },
-                        label = { Text(stringResource(priority.labelRes)) },
-                        // Several of these can be on at once, so a tick is not enough — the
-                        // one that wins for a module in both groups is the one chosen last,
-                        // and the chip says so rather than leaving it to be inferred.
-                        leadingIcon =
-                            if (rank >= 0 && priorities.size > 1) {
-                                {
-                                    Text(
-                                        text = "${rank + 1}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                    )
-                                }
-                            } else null,
-                    )
+                SheetHeading(
+                    stringResource(R.string.store_group_priority),
+                    Icons.Rounded.LowPriority,
+                )
+                ChoiceRow {
+                    StorePriority.entries.forEach { priority ->
+                        val rank = priorities.indexOf(priority)
+                        FilterChip(
+                            selected = rank >= 0,
+                            onClick = { onTogglePriority(priority) },
+                            label = { Text(stringResource(priority.labelRes)) },
+                            // Several of these can be on at once, so a tick is not enough — the
+                            // one that wins for a module in both groups is the one chosen last,
+                            // and the chip says so rather than leaving it to be inferred.
+                            leadingIcon =
+                                if (rank >= 0 && priorities.size > 1) {
+                                    {
+                                        Text(
+                                            text = "${rank + 1}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                    }
+                                } else null,
+                        )
+                    }
                 }
-            }
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            SheetHeading(
-                stringResource(R.string.store_group_channel),
-                Icons.Rounded.NewReleases,
-            )
-            ChoiceRow {
-                StoreChannel.entries.forEach { option ->
-                    FilterChip(
-                        selected = option == channel,
-                        onClick = { onChannelChange(option) },
-                        label = { Text(stringResource(option.labelRes())) },
-                    )
+                SheetHeading(
+                    stringResource(R.string.store_group_channel),
+                    Icons.Rounded.NewReleases,
+                )
+                ChoiceRow {
+                    StoreChannel.entries.forEach { option ->
+                        FilterChip(
+                            selected = option == channel,
+                            onClick = { onChannelChange(option) },
+                            label = { Text(stringResource(option.labelRes())) },
+                        )
+                    }
                 }
             }
         }
@@ -479,7 +483,7 @@ private fun EmptyState(modifier: Modifier, catalog: StoreCatalog, filtered: Bool
             filtered -> StoreEmptiness.NoMatch
             else -> StoreEmptiness.NothingPublished
         }
-    Box(modifier = modifier.padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.emptyPanel(), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,

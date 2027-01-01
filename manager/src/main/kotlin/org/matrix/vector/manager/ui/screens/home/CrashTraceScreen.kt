@@ -35,6 +35,8 @@ import org.matrix.vector.ui.SharedSnackbarHost
 import org.matrix.vector.manager.BuildConfig
 import org.matrix.vector.ui.copyToClipboard
 import org.matrix.vector.ui.show
+import org.matrix.vector.ui.watch.scrollsTopBar
+import org.matrix.vector.ui.watch.watchTopBarBehavior
 
 /**
  * The newest crash, read as a list rather than as a wall of text.
@@ -55,10 +57,13 @@ fun CrashTraceScreen(onNavigateBack: () -> Unit) {
     val copied = stringResource(UiR.string.copied)
     val frameCopied = stringResource(UiR.string.crash_frame_copied)
 
+    val topBarBehavior = watchTopBarBehavior()
     Scaffold(
+        modifier = Modifier.scrollsTopBar(topBarBehavior),
         snackbarHost = { SharedSnackbarHost(snackbars) },
         topBar = {
             TopAppBar(
+                scrollBehavior = topBarBehavior,
                 title = { Text(stringResource(R.string.crash_trace)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {

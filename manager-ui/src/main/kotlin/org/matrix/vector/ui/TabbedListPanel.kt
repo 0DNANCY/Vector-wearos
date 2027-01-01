@@ -1,6 +1,5 @@
 package org.matrix.vector.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -14,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.launch
+import org.matrix.vector.ui.watch.PanelColumn
 
 /**
  * The shared skeleton of a list screen that is split across tabs: a [PanelHeader], a row of tabs,
@@ -43,7 +43,7 @@ fun TabbedListPanel(
     pageContent: @Composable (page: Int) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    Column(modifier.fillMaxSize()) {
+    PanelColumn(modifier.fillMaxSize()) {
         PanelHeader(
             title = title,
             actions = actions,

@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.matrix.vector.ui.R
 import org.matrix.vector.ui.copyToClipboard
+import org.matrix.vector.ui.watch.scrollsTopBar
+import org.matrix.vector.ui.watch.watchTopBarBehavior
 
 /**
  * A trace from the log, given the room the log itself does not have.
@@ -48,10 +50,13 @@ fun LogTraceScreen(text: String, onNavigateBack: () -> Unit) {
     val copied = stringResource(R.string.copied)
     val frameCopied = stringResource(R.string.crash_frame_copied)
 
+    val topBarBehavior = watchTopBarBehavior()
     Scaffold(
+        modifier = Modifier.scrollsTopBar(topBarBehavior),
         snackbarHost = { SnackbarHost(snackbars) },
         topBar = {
             TopAppBar(
+                scrollBehavior = topBarBehavior,
                 title = { Text(stringResource(R.string.logs_trace_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {

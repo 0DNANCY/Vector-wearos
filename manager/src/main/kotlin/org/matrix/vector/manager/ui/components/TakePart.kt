@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.matrix.vector.manager.R
 import org.matrix.vector.manager.data.github.GitHubRepository
+import org.matrix.vector.ui.watch.isWatch
 
 /**
  * Where the page turns a reader into a participant.
@@ -55,6 +56,51 @@ fun TakePartSection(
             color = MaterialTheme.colorScheme.primary,
         )
         Spacer(Modifier.height(10.dp))
+        DoorPair { door ->
+            Door(
+                Icons.Rounded.RateReview,
+                stringResource(R.string.home_review_prs),
+                door,
+            ) {
+                onOpen(GitHubRepository.PULLS_URL)
+            }
+            Door(
+                Icons.Rounded.Forum,
+                stringResource(R.string.home_discussions),
+                door,
+            ) {
+                onOpen(GitHubRepository.DISCUSSIONS_URL)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        DoorPair { door ->
+            // A screen rather than a link to the Actions page, which shows an anonymous visitor
+            // that a build exists and then refuses to hand it over. The screen lists the builds
+            // without a sign-in.
+            Door(
+                Icons.Rounded.Science,
+                stringResource(R.string.home_test_canary),
+                door,
+                onClick = onCanary,
+            )
+            // Also a screen rather than a link. The maintainer's own first reply to a bug report
+            // is a checklist, and a screen can do most of it instead of describing it.
+            Door(
+                Icons.Rounded.BugReport,
+                stringResource(R.string.home_open_issue),
+                door,
+                onClick = onReport,
+            )
+        }
+    }
+}
+
+/** Two doors side by side, or one above the other where a watch has no room for two. */
+@Composable
+private fun DoorPair(doors: @Composable (Modifier) -> Unit) {
+    if (isWatch()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { doors(Modifier.fillMaxWidth()) }
+    } else {
         // IntrinsicSize.Min, so the two doors in a row settle on the height of the taller one and
         // each can then fill it. Without it a card is only as tall as its own label, and a language
         // where one label wraps and its neighbour does not — "Relire une modification" beside
@@ -67,43 +113,7 @@ fun TakePartSection(
             modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Door(
-                Icons.Rounded.RateReview,
-                stringResource(R.string.home_review_prs),
-                Modifier.weight(1f).fillMaxHeight(),
-            ) {
-                onOpen(GitHubRepository.PULLS_URL)
-            }
-            Door(
-                Icons.Rounded.Forum,
-                stringResource(R.string.home_discussions),
-                Modifier.weight(1f).fillMaxHeight(),
-            ) {
-                onOpen(GitHubRepository.DISCUSSIONS_URL)
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // A screen rather than a link to the Actions page, which shows an anonymous visitor
-            // that a build exists and then refuses to hand it over. The screen lists the builds
-            // without a sign-in.
-            Door(
-                Icons.Rounded.Science,
-                stringResource(R.string.home_test_canary),
-                Modifier.weight(1f).fillMaxHeight(),
-                onClick = onCanary,
-            )
-            // Also a screen rather than a link. The maintainer's own first reply to a bug report
-            // is a checklist, and a screen can do most of it instead of describing it.
-            Door(
-                Icons.Rounded.BugReport,
-                stringResource(R.string.home_open_issue),
-                Modifier.weight(1f).fillMaxHeight(),
-                onClick = onReport,
-            )
+            doors(Modifier.weight(1f).fillMaxHeight())
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.matrix.vector.ui.watch.collapsingHeader
+import org.matrix.vector.ui.watch.isWatch
 
 /**
  * The top of a list panel, as three rows of fixed height.
@@ -51,20 +54,30 @@ fun PanelHeader(
      */
     titleOverlay: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier = modifier.fillMaxWidth().height(PANEL_HEADER_HEIGHT)) {
+    val watch = isWatch()
+    val titleRow = if (watch) WATCH_TITLE_ROW else TITLE_ROW
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .collapsingHeader(pinned = titleOverlay != null)
+                .then(if (watch) Modifier else Modifier.height(PANEL_HEADER_HEIGHT))
+    ) {
         if (titleOverlay != null) {
-            Box(modifier = Modifier.fillMaxWidth().height(TITLE_ROW + DESCRIPTION_ROW)) {
+            Box(modifier = Modifier.fillMaxWidth().height(titleRow + DESCRIPTION_ROW)) {
                 titleOverlay()
             }
         } else {
             Row(
                 modifier =
-                    Modifier.fillMaxWidth().height(TITLE_ROW).padding(start = 20.dp, end = 8.dp),
+                    Modifier.fillMaxWidth().height(titleRow).padding(start = 20.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style =
+                        if (watch) MaterialTheme.typography.titleLarge
+                        else MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -74,10 +87,15 @@ fun PanelHeader(
             }
 
             // Always present, whether or not it has anything to say, so the field below never
-            // moves.
+            // moves. A watch gives the line back to the list while it is empty.
             Box(
                 modifier =
-                    Modifier.fillMaxWidth().height(DESCRIPTION_ROW).padding(horizontal = 20.dp),
+                    Modifier.fillMaxWidth()
+                        .then(
+                            if (watch) Modifier.heightIn(max = DESCRIPTION_ROW)
+                            else Modifier.height(DESCRIPTION_ROW)
+                        )
+                        .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 description?.invoke()
@@ -91,6 +109,7 @@ fun PanelHeader(
 }
 
 private val TITLE_ROW = 56.dp
+private val WATCH_TITLE_ROW = 44.dp
 private val DESCRIPTION_ROW = 26.dp
 
 /** Title row, description row and search field, and the same on every panel. */

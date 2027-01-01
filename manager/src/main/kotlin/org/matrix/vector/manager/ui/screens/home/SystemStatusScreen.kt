@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
@@ -77,6 +78,8 @@ import org.matrix.vector.ui.copyToClipboard
 import org.matrix.vector.ui.show
 import kotlinx.coroutines.launch
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.ui.watch.scrollsTopBar
+import org.matrix.vector.ui.watch.watchTopBarBehavior
 
 /**
  * Everything a bug report needs about this device, on one page.
@@ -134,10 +137,20 @@ fun SystemStatusScreen(
     val shortcutRefused = stringResource(R.string.launcher_shortcut_refused)
     val installDone = stringResource(R.string.launcher_install_done)
 
+    val listState = rememberLazyListState()
+    // The issues arrive after the first frame, above rows the list is already holding on to, which
+    // would leave them scrolled out of sight. Not once the reader has moved the page themselves.
+    LaunchedEffect(status.issues.size) {
+        if (!listState.lastScrolledForward) listState.scrollToItem(0)
+    }
+
+    val topBarBehavior = watchTopBarBehavior()
     Scaffold(
+        modifier = Modifier.scrollsTopBar(topBarBehavior),
         snackbarHost = { SharedSnackbarHost(snackbars) },
         topBar = {
             TopAppBar(
+                scrollBehavior = topBarBehavior,
                 title = { Text(stringResource(R.string.system_status)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -178,6 +191,7 @@ fun SystemStatusScreen(
         }
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),

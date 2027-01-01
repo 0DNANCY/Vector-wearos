@@ -45,8 +45,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +75,7 @@ import org.matrix.vector.ui.navigation.LocalNavigator
 import org.matrix.vector.ui.theme.SeedScheme
 import org.matrix.vector.ui.theme.ThemeMode
 import org.matrix.vector.ui.R as UiR
+import org.matrix.vector.ui.watch.rememberPanelSheetState
 
 /**
  * How this screen looks, edited from this screen.
@@ -129,7 +128,7 @@ fun HomeAppearanceSheet(onDismiss: () -> Unit) {
     // taller than half the screen would open at full height and could not be made smaller. Left
     // alone, Material caps that stop at the sheet's own height, so short sheets still open at
     // their own height and nothing gains a useless drag.
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
 LocalizedOverlay {

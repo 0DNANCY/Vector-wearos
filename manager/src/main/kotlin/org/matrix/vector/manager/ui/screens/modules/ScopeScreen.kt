@@ -11,10 +11,11 @@ import androidx.compose.material.icons.rounded.RemoveDone
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.matrix.vector.ui.ChoiceRow
 import org.matrix.vector.ui.SheetAction
@@ -113,6 +114,14 @@ import org.matrix.vector.manager.ui.components.PackageActionSheet
 import org.matrix.vector.ui.SearchField
 import org.matrix.vector.ui.ScrollingLabel
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.ui.watch.PanelColumn
+import org.matrix.vector.ui.watch.collapsingHeader
+import org.matrix.vector.ui.watch.dockedOnWatch
+import org.matrix.vector.ui.watch.emptyPanel
+import org.matrix.vector.ui.watch.isWatch
+import org.matrix.vector.ui.watch.rememberPanelSheetState
+import org.matrix.vector.ui.watch.scrollsTopBar
+import org.matrix.vector.ui.watch.watchTopBarBehavior
 
 class ScopeViewModelFactory(private val packageName: String, private val userId: Int) :
     ViewModelProvider.Factory {
@@ -254,12 +263,15 @@ fun ScopeScreen(
     // first. Declared here it wins over the navigator's own back handling.
     BackHandler { attemptBack() }
 
+    val topBarBehavior = watchTopBarBehavior()
     Scaffold(
+        modifier = Modifier.scrollsTopBar(topBarBehavior),
         topBar = {
             // One line: back, who this is about, and the switch. A large two-line bar would spend
             // a fifth of the screen restating a name the user has just tapped, on a screen whose
             // whole job is a long list.
             TopAppBar(
+                scrollBehavior = topBarBehavior,
                 title = {
                     Column {
                         // The column is a fixed slice of one row, and module names are not.
@@ -348,12 +360,13 @@ fun ScopeScreen(
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+        PanelColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
             SearchField(
                 query = query,
                 onQueryChange = { viewModel.searchQuery.value = it },
                 placeholder = stringResource(R.string.scope_search_hint),
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier =
+                    Modifier.collapsingHeader(pinned = false).padding(horizontal = 16.dp),
             ) {
                 // Everything that changes *what the list shows or contains* lives here, beside
                 // the list it acts on, rather than behind an overflow menu in the title bar.
@@ -406,12 +419,12 @@ fun ScopeScreen(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                return@Column
+                return@PanelColumn
             }
 
             if (apps.isEmpty()) {
                 ScopeEmptyState()
-                return@Column
+                return@PanelColumn
             }
 
             // Pinned to the top until the reader scrolls, rather than scrolled to the top once.
@@ -844,7 +857,7 @@ private fun ScopeSheet(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         LocalizedOverlay {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -865,7 +878,7 @@ private fun ScopeSheet(
  */
 @Composable
 private fun ScopeEmptyState() {
-    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize().emptyPanel(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
                 Icons.Rounded.Search,
@@ -1042,6 +1055,42 @@ private fun ApplyBar(
     onDiscard: () -> Unit,
     onApply: () -> Unit,
 ) {
+    if (isWatch()) {
+        // Icons rather than words: with words the count wraps letter by letter, and stacked the bar
+        // leaves no list to go on choosing from.
+        Surface(
+            modifier = Modifier.dockedOnWatch(),
+            tonalElevation = 3.dp,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onDiscard, enabled = !applying) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.scope_discard),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.scope_pending, added, removed),
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f),
+                )
+                FilledIconButton(onClick = onApply, enabled = !applying) {
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = stringResource(R.string.scope_apply),
+                    )
+                }
+            }
+        }
+        return
+    }
     Surface(tonalElevation = 3.dp, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(
             // The bar is the last child of the window, and this screen is a detail screen: the

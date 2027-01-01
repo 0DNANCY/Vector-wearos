@@ -10,6 +10,7 @@ import org.matrix.vector.ui.net.NetworkSettings
 import org.matrix.vector.ui.store.RepoVersion
 import org.matrix.vector.ui.store.StoreInstall
 import org.matrix.vector.ui.store.StoreSettings
+import org.matrix.vector.ui.watch.isWatch
 
 /**
  * The manager's own preferences: how it looks, what it shows, and what it has been told to stop
@@ -24,14 +25,21 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("vector_settings", Context.MODE_PRIVATE)
 
+    /**
+     * What a watch starts with where a phone starts with something else: an OLED screen that is lit
+     * for seconds at a time wants black pixels and no animation running behind the header. Only the
+     * defaults differ, so whatever the reader picks is kept.
+     */
+    private val watch = context.isWatch()
+
     // Theme Settings
-    private val _themeMode = MutableStateFlow(prefs.getString("theme_mode", "system") ?: "system")
+    private val _themeMode = MutableStateFlow(prefs.getString("theme_mode", null) ?: if (watch) "dark" else "system")
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     private val _dynamicColor = MutableStateFlow(prefs.getBoolean("dynamic_color", true))
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
 
-    private val _amoledBlack = MutableStateFlow(prefs.getBoolean("amoled_black", false))
+    private val _amoledBlack = MutableStateFlow(prefs.getBoolean("amoled_black", watch))
     val amoledBlack: StateFlow<Boolean> = _amoledBlack.asStateFlow()
 
     /**
@@ -248,7 +256,10 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
 
     /** Which living surface the status header draws. See AmbienceKind. */
     private val _headerAmbience =
-        MutableStateFlow(prefs.getString("header_ambience", DEFAULT_AMBIENCE) ?: DEFAULT_AMBIENCE)
+        MutableStateFlow(
+            prefs.getString("header_ambience", null)
+                ?: if (watch) WATCH_AMBIENCE else DEFAULT_AMBIENCE
+        )
     val headerAmbience: StateFlow<String> = _headerAmbience.asStateFlow()
 
     private val _updateVariant =
@@ -547,5 +558,6 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
          * default that names no surface misleads whoever reads the preferences next.
          */
         const val DEFAULT_AMBIENCE = "maze"
+        const val WATCH_AMBIENCE = "none"
     }
 }

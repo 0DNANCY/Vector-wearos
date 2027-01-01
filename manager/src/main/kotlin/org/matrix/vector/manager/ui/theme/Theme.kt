@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import org.matrix.vector.manager.di.ServiceLocator
+import org.matrix.vector.ui.watch.watchTypography
 
 @Composable
 fun VectorTheme(content: @Composable () -> Unit) {
@@ -49,6 +50,7 @@ fun VectorTheme(content: @Composable () -> Unit) {
         // The expressive motion scheme is what makes a state change feel caused rather than
         // scheduled. It drives the status indicator's shape morph and the nav transitions.
         motionScheme = MotionScheme.expressive(),
+        typography = watchTypography(),
         content = content,
     )
 }

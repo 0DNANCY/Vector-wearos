@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Launch
 import androidx.compose.material.icons.rounded.Bolt
@@ -44,8 +46,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -94,6 +94,7 @@ import org.matrix.vector.manager.ui.screens.modules.ScopeViewModel
 import org.matrix.vector.manager.ui.screens.modules.ScopeViewModel.Companion.SYSTEM_FRAMEWORK_PACKAGE
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.ui.watch.rememberPanelSheetState
 
 /**
  * The actions the long-press sheet can offer, named so an order can outlive them.
@@ -252,7 +253,7 @@ fun PackageActionSheet(
     // Every value left enabled, rather than dropping PartiallyExpanded: that stop is the only
     // thing a drag on a sheet can *do* other than dismiss it, so a sheet taller than half the
     // screen would open at full height and could not be made smaller.
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
 
     // Never shorter than the stop it opens at.
     //
@@ -342,6 +343,7 @@ fun PackageActionSheet(
         sheetState = sheetState,
     ) {
 LocalizedOverlay {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
@@ -603,6 +605,7 @@ LocalizedOverlay {
 
         Spacer(Modifier.height(24.dp))
     }
+}
 }
 }
 

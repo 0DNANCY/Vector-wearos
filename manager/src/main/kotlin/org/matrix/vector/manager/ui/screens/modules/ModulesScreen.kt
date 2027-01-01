@@ -98,8 +98,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import org.matrix.vector.ui.store.ReleaseAsset
 import org.matrix.vector.ui.store.RepoVersion
 import org.matrix.vector.ui.store.StoreEntry
@@ -122,9 +120,12 @@ import org.matrix.vector.manager.ui.components.PackageActionResult
 import org.matrix.vector.ui.PanelHeader
 import org.matrix.vector.ui.SearchField
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.ui.watch.PanelColumn
 import androidx.compose.material3.Surface
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import org.matrix.vector.ui.watch.emptyPanel
+import org.matrix.vector.ui.watch.rememberPanelSheetState
 
 class ModulesViewModelFactory : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
@@ -269,7 +270,7 @@ fun ModulesScreen(
         }
 
     Scaffold(snackbarHost = { SharedSnackbarHost(snackbars) }) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+        PanelColumn(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
             // Hoisted above the header: the count in it is the *visible* profile's, so the header
             // has to know which page is showing. Aggregating across profiles made "4 of 6 active"
             // describe a set the user was not looking at.
@@ -348,7 +349,7 @@ fun ModulesScreen(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                return@Column
+                return@PanelColumn
             }
 
             if (tabs.isEmpty() || tabs.all { it.modules.isEmpty() }) {
@@ -378,7 +379,7 @@ fun ModulesScreen(
                         }
                     }
                 }
-                return@Column
+                return@PanelColumn
             }
 
             if (tabs.size > 1) {
@@ -885,7 +886,7 @@ private fun EmptyState(
     filtered: Boolean,
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
-    Box(modifier = modifier.padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.emptyPanel(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
                 Icons.Rounded.Extension,
@@ -1144,7 +1145,7 @@ private fun ModuleUpdatesSheet(
     onStart: (List<ModuleUpdateQueue.Item>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
 

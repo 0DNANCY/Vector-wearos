@@ -15,6 +15,7 @@ import org.matrix.vector.manager.ui.theme.LocalizedContent
 import org.matrix.vector.manager.ui.theme.LocalizedOverlay
 import org.matrix.vector.manager.ui.theme.VectorTheme
 import org.matrix.vector.ui.LocalDialogLocalizer
+import org.matrix.vector.ui.watch.adaptToWatch
 import org.matrix.vector.ui.watchSecondaryButton
 
 /**
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
 
         // What lets a row tell a right click from a tap.
         watchSecondaryButton()
+        adaptToWatch()
 
         setContent {
             LocalizedContent {

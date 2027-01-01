@@ -38,10 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +64,7 @@ import org.matrix.vector.ui.ToggleRow
 import org.matrix.vector.ui.ambience.AmbienceKind
 import org.matrix.vector.ui.theme.SeedScheme
 import org.matrix.vector.ui.theme.ThemeMode
+import org.matrix.vector.ui.watch.rememberPanelSheetState
 
 /**
  * The look of the app, edited in a sheet: theme mode, accent colour (wallpaper / seed / wheel),
@@ -95,7 +94,7 @@ fun AppearanceSheet(
             ThemeMode.Dark -> true
         }
 
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         LocalDialogLocalizer.current {

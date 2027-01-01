@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.matrix.vector.ui.watch.isWatch
 
 /** The module's icon, and the slot it is drawn in whether or not it is selected. */
 private val ICON_SIZE = 48.dp
@@ -116,6 +117,20 @@ fun ModuleRow(
     val colors = MaterialTheme.colorScheme
     var expanded by rememberSaveable(name) { mutableStateOf(false) }
     var truncated by remember { mutableStateOf(false) }
+    val watch = isWatch()
+    val version: @Composable (Modifier) -> Unit = { versionModifier ->
+        UpdatableVersion(
+            text = versionName,
+            hasUpdate = hasUpdate,
+            marquee = true,
+            color = colors.onSurfaceVariant,
+            modifier =
+                versionModifier.then(
+                    if (onVersionClick == null) Modifier
+                    else Modifier.clip(RoundedCornerShape(6.dp)).clickable { onVersionClick() }
+                ),
+        )
+    }
 
     Row(
         modifier =
@@ -190,24 +205,13 @@ fun ModuleRow(
                         color = nameColor,
                         modifier = Modifier.weight(1f),
                     )
-                    if (versionName.isNotBlank()) {
+                    if (versionName.isNotBlank() && !watch) {
                         Spacer(Modifier.width(10.dp))
-                        UpdatableVersion(
-                            text = versionName,
-                            hasUpdate = hasUpdate,
-                            marquee = true,
-                            color = colors.onSurfaceVariant,
-                            modifier =
-                                Modifier.width(VERSION_WIDTH)
-                                    .then(
-                                        if (onVersionClick == null) Modifier
-                                        else
-                                            Modifier.clip(RoundedCornerShape(6.dp))
-                                                .clickable { onVersionClick() }
-                                    ),
-                        )
+                        version(Modifier.width(VERSION_WIDTH))
                     }
                 }
+                // Beside the name there, the version's fixed width would leave the name none.
+                if (versionName.isNotBlank() && watch) version(Modifier)
 
                 if (note != null) {
                     // A state the module is in stands above what it does: unsaid, a module doing

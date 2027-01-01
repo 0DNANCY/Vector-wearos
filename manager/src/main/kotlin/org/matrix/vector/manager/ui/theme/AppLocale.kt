@@ -10,6 +10,7 @@ import org.matrix.vector.ui.locale.Translator
 import org.matrix.vector.ui.locale.LocalizedContent as SharedLocalizedContent
 import org.matrix.vector.ui.locale.LocalizedOverlay as SharedLocalizedOverlay
 import org.matrix.vector.ui.locale.availableLocales as sharedAvailableLocales
+import org.matrix.vector.ui.watch.WatchContent
 
 /**
  * This app's answer to "which language, and which are on offer".
@@ -44,13 +45,13 @@ object VectorLocaleController : LocaleController {
 /** The chosen language, applied to everything below. See the shared implementation for how. */
 @Composable
 fun LocalizedContent(content: @Composable () -> Unit) {
-    SharedLocalizedContent(VectorLocaleController, content)
+    WatchContent { SharedLocalizedContent(VectorLocaleController, content) }
 }
 
 /** The same override, for anything drawn in its own window -- a sheet, a dialog, a dropdown. */
 @Composable
 fun LocalizedOverlay(content: @Composable () -> Unit) {
-    SharedLocalizedOverlay(VectorLocaleController, content)
+    WatchContent { SharedLocalizedOverlay(VectorLocaleController, content) }
 }
 
 /** The languages this app is translated into, sorted by their own display name. */

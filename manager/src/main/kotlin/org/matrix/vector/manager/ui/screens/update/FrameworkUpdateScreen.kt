@@ -20,6 +20,11 @@ import org.matrix.vector.ui.update.VersionHistoryItem
 import org.matrix.vector.ui.update.VersionHistorySheet
 import org.matrix.vector.ui.update.VersionStatus
 import org.matrix.vector.ui.update.formatSize
+import org.matrix.vector.ui.watch.StatusWithAction
+import org.matrix.vector.ui.watch.dockedOnWatch
+import org.matrix.vector.ui.watch.emptyPanel
+import org.matrix.vector.ui.watch.scrollsTopBar
+import org.matrix.vector.ui.watch.watchTopBarBehavior
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -126,9 +131,12 @@ fun FrameworkUpdateScreen(
         )
     }
 
+    val topBarBehavior = watchTopBarBehavior()
     Scaffold(
+        modifier = Modifier.scrollsTopBar(topBarBehavior),
         topBar = {
             TopAppBar(
+                scrollBehavior = topBarBehavior,
                 title = {
                     Column {
                         Text(
@@ -233,7 +241,7 @@ fun FrameworkUpdateScreen(
 
 @Composable
 private fun Empty(text: String) {
-    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.fillMaxSize().emptyPanel(), contentAlignment = Alignment.Center) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
@@ -312,6 +320,7 @@ private fun UpdateBar(
     Column(
         modifier =
             Modifier.fillMaxWidth()
+                .dockedOnWatch()
                 .background(colors.surfaceContainer)
                 // After the fill, before the padding: the container colour runs to the bottom edge
                 // of the window while the flash button stays clear of three-button navigation,
@@ -328,7 +337,13 @@ private fun UpdateBar(
                 // force stop the app. The button names the download rather than saying "Cancel",
                 // because the installer that follows genuinely cannot be called off and a bare
                 // "Cancel" sitting on this bar would read as an offer to do that too.
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusWithAction(
+                    action = {
+                        TextButton(onClick = onCancelDownload) {
+                            Text(stringResource(R.string.update_cancel_download))
+                        }
+                    }
+                ) {
                     Text(
                         text =
                             stringResource(
@@ -339,9 +354,6 @@ private fun UpdateBar(
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onCancelDownload) {
-                        Text(stringResource(R.string.update_cancel_download))
-                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 if (flash.total > 0) {
@@ -368,9 +380,19 @@ private fun UpdateBar(
             // straight away would otherwise sit on the bar for the life of the process, with the
             // variant picker and the Install button behind it.
             FlashStep.Done ->
-                Row(
+                StatusWithAction(
                     modifier = Modifier.fillMaxWidth().clickable(onClick = onDismiss),
-                    verticalAlignment = Alignment.CenterVertically,
+                    action = {
+                        Button(onClick = onReboot) {
+                            Icon(
+                                Icons.Rounded.RestartAlt,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.update_reboot))
+                        }
+                    },
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = colors.primary)
                     Spacer(Modifier.width(10.dp))
@@ -387,20 +409,13 @@ private fun UpdateBar(
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    Button(onClick = onReboot) {
-                        Icon(
-                            Icons.Rounded.RestartAlt,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.update_reboot))
-                    }
                 }
             is FlashStep.Failed ->
-                Row(
+                StatusWithAction(
                     modifier = Modifier.fillMaxWidth().clickable(onClick = onDismiss),
-                    verticalAlignment = Alignment.CenterVertically,
+                    action = {
+                        TextButton(onClick = onFlash) { Text(stringResource(R.string.retry)) }
+                    },
                 ) {
                     Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = colors.error)
                     Spacer(Modifier.width(10.dp))
@@ -410,7 +425,6 @@ private fun UpdateBar(
                         color = colors.error,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onFlash) { Text(stringResource(R.string.retry)) }
                 }
             FlashStep.Idle ->
                 Column {

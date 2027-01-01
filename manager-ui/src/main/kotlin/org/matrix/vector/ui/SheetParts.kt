@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.matrix.vector.ui.watch.isWatch
 
 /**
  * The three pieces every settings sheet in this app is built from.
@@ -117,7 +118,9 @@ fun ToggleRow(
                 onValueChange = onCheckedChange,
             ),
         supportingContent = subtitle?.let { { Text(it) } },
-        leadingContent = { Icon(icon, contentDescription = null) },
+        // Beside the switch it would leave a watch no room for the words.
+        leadingContent =
+            if (isWatch()) null else ({ Icon(icon, contentDescription = null) }),
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         colors = sheetRowColors,
     ) { Text(title) }
@@ -141,9 +144,10 @@ fun StatusNote(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
+    val start = if (isWatch()) 16.dp else 72.dp
     Row(
         modifier =
-            modifier.fillMaxWidth().padding(start = 72.dp, end = 24.dp, top = 2.dp, bottom = 10.dp),
+            modifier.fillMaxWidth().padding(start = start, end = 24.dp, top = 2.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

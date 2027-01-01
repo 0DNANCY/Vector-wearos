@@ -2,7 +2,9 @@ package org.matrix.vector.manager.ui.screens.report
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,6 +58,9 @@ import org.matrix.vector.manager.logE
 import org.matrix.vector.ui.SnackbarTone
 import org.matrix.vector.ui.SharedSnackbarHost
 import org.matrix.vector.ui.show
+import org.matrix.vector.ui.watch.isWatch
+import org.matrix.vector.ui.watch.scrollsTopBar
+import org.matrix.vector.ui.watch.watchTopBarBehavior
 
 /**
  * What to try, and what to bring, before opening an issue.
@@ -115,32 +120,29 @@ fun TroubleshootScreen(
             }
         }
 
+    val watch = isWatch()
+    val topBarBehavior = watchTopBarBehavior()
     Scaffold(
+        modifier = Modifier.scrollsTopBar(topBarBehavior),
         snackbarHost = { SharedSnackbarHost(snackbars) },
         // Docked rather than last in the list. It is where the screen is heading, and a reader who
-        // has decided to file anyway should not have to scroll past the advice to do it.
+        // has decided to file anyway should not have to scroll past the advice to do it. A watch
+        // has no height to spare for it, so there it does come last.
         bottomBar = {
-            Surface(tonalElevation = 3.dp) {
+            if (!watch) Surface(tonalElevation = 3.dp) {
                 Row(
                     // Scaffold places its bottom slot against the bottom of the window and leaves
                     // the system bars to it, so the button says where it stands itself.
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(20.dp),
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    Button(onClick = { onOpenUrl(GitHubRepository.ISSUES_URL) }) {
-                        Icon(
-                            Icons.Rounded.BugReport,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.report_open_tracker))
-                    }
+                    TrackerButton(onOpenUrl)
                 }
             }
         },
         topBar = {
             TopAppBar(
+                scrollBehavior = topBarBehavior,
                 title = { Text(stringResource(R.string.report_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -250,7 +252,7 @@ fun TroubleshootScreen(
                         // The adb route is a link rather than a printed one-liner: it only helps
                         // someone at a computer, and that reader is better served by the thread,
                         // where it sits in context and stays current.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 stringResource(R.string.report_see_guide),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -265,7 +267,27 @@ fun TroubleshootScreen(
                 }
             }
 
+            if (watch) {
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        TrackerButton(onOpenUrl)
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun TrackerButton(onOpenUrl: (String) -> Unit) {
+    Button(onClick = { onOpenUrl(GitHubRepository.ISSUES_URL) }) {
+        Icon(
+            Icons.Rounded.BugReport,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.report_open_tracker))
     }
 }
 
@@ -278,6 +300,7 @@ private fun Step(
     titleAction: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
+    val watch = isWatch()
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -293,10 +316,13 @@ private fun Step(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            // A step whose whole action is one link does not need a line of its own for it.
-            titleAction?.let {
-                Spacer(Modifier.width(8.dp))
-                it()
+            // A step whose whole action is one link does not need a line of its own for it, except
+            // on a watch, where it would leave the title none.
+            if (!watch) {
+                titleAction?.let {
+                    Spacer(Modifier.width(8.dp))
+                    it()
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -305,7 +331,7 @@ private fun Step(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        action?.let {
+        (action ?: titleAction.takeIf { watch })?.let {
             Spacer(Modifier.height(10.dp))
             it()
         }

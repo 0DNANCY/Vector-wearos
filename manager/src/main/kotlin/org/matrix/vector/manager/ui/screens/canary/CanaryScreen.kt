@@ -60,6 +60,8 @@ import org.matrix.vector.manager.data.repository.CanarySpan
 import org.matrix.vector.manager.ui.components.InstalledMarkerRow
 import org.matrix.vector.manager.ui.components.exactTime
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.ui.watch.scrollsTopBar
+import org.matrix.vector.ui.watch.watchTopBarBehavior
 
 /**
  * Canary builds: what has landed since the reader's own build, and how to go and run it.
@@ -93,9 +95,12 @@ fun CanaryScreen(
 ) {
     val board by viewModel.board.collectAsStateWithLifecycle()
 
+    val topBarBehavior = watchTopBarBehavior()
     Scaffold(
+        modifier = Modifier.scrollsTopBar(topBarBehavior),
         topBar = {
             TopAppBar(
+                scrollBehavior = topBarBehavior,
                 title = { Text(stringResource(R.string.home_test_canary)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {

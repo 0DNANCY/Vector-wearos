@@ -1,5 +1,6 @@
 package org.matrix.vector.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,12 +23,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.matrix.vector.ui.watch.isWatch
 
 /**
  * One rounded control that holds the search input *and* whatever narrows the list.
@@ -58,6 +63,11 @@ fun SearchField(
         if (query != state.text.toString()) state.setTextAndPlaceCursorAtEnd(query)
     }
 
+    // A watch has no width for both the text and the controls beside it, so the icon opens the field
+    // there and the controls step aside while there is a query to show.
+    val watch = isWatch()
+    val focus = remember { FocusRequester() }
+
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(28.dp),
@@ -69,6 +79,7 @@ fun SearchField(
                 Icons.Rounded.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = if (watch) Modifier.clickable { focus.requestFocus() } else Modifier,
             )
             Spacer(Modifier.width(12.dp))
             BasicTextField(
@@ -79,7 +90,7 @@ fun SearchField(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.weight(1f).padding(vertical = 16.dp),
+                modifier = Modifier.weight(1f).padding(vertical = 16.dp).focusRequester(focus),
                 decorator =
                     TextFieldDecorator { inner ->
                         if (state.text.isEmpty()) {
@@ -108,7 +119,7 @@ fun SearchField(
                     )
                 }
             }
-            trailing()
+            if (!watch || state.text.isEmpty()) trailing()
             Spacer(Modifier.width(4.dp))
         }
     }

@@ -4,6 +4,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import org.matrix.vector.ui.watch.WatchAlertDialog
+import org.matrix.vector.ui.watch.isWatch
 
 /**
  * A hook a host installs to re-apply its in-composition language override inside a new window.
@@ -41,6 +43,19 @@ fun SharedAlertDialog(
     text: (@Composable () -> Unit)? = null,
 ) {
     val localize = LocalDialogLocalizer.current
+    if (isWatch()) {
+        WatchAlertDialog(
+            onDismissRequest = onDismissRequest,
+            localize = localize,
+            confirmButton = confirmButton,
+            dismissButton = dismissButton,
+            icon = icon,
+            title = title,
+            text = text,
+            modifier = modifier,
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { localize(confirmButton) },

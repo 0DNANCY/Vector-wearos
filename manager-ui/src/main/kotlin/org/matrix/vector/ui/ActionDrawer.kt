@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.matrix.vector.ui.watch.emptyPanel
 
 /**
  * The header at the top of a package action drawer: the package's icon, its label, its package
@@ -143,7 +144,7 @@ fun ActionDrawerItem(
  */
 @Composable
 fun PanelEmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().emptyPanel(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
                 icon,

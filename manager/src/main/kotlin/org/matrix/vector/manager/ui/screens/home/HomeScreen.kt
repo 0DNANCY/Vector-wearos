@@ -120,6 +120,7 @@ import org.matrix.vector.ui.ambience.AmbienceKind
 import org.matrix.vector.manager.ui.screens.splash.WingedVictory
 import org.matrix.vector.ui.RepoStatsRow
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.ui.watch.watchSideInset
 
 /**
  * Home is the front page of the *project*, not only of the app.
@@ -235,6 +236,7 @@ fun HomeScreen(
         val listState = rememberLazyListState()
         var headerHeightPx by remember { mutableIntStateOf(0) }
         val density = LocalDensity.current
+        val side = watchSideInset()
 
         // How far the feed has climbed into the header, 0 to 1. The header is not a list item —
         // it is pinned behind one — so this is derived from the scroll position rather than from
@@ -273,8 +275,8 @@ fun HomeScreen(
                     // what lets the header get out of the way as the content arrives.
                     contentPadding =
                         PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
+                            start = 16.dp + side,
+                            end = 16.dp + side,
                             top = with(density) { headerHeightPx.toDp() } + 16.dp,
                             bottom = 16.dp,
                         ),
@@ -314,7 +316,8 @@ fun HomeScreen(
 
             ScrollControls(
                 listState = listState,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp),
+                modifier =
+                    Modifier.align(Alignment.BottomEnd).padding(end = 12.dp + side, bottom = 12.dp),
             )
 
             StatusHeader(

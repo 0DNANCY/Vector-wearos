@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,7 +33,10 @@ import org.matrix.vector.ipc.IManagerService
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.ui.VectorApp
 import org.matrix.vector.manager.ui.theme.LocalizedContent
+import org.matrix.vector.manager.ui.theme.LocalizedOverlay
 import org.matrix.vector.manager.ui.theme.VectorTheme
+import org.matrix.vector.ui.LocalDialogLocalizer
+import org.matrix.vector.ui.watch.adaptToWatch
 import org.matrix.vector.ui.watchSecondaryButton
 
 /**
@@ -83,6 +87,7 @@ class DemoActivity : ComponentActivity() {
         ServiceLocator.attach(this)
         // The same watch the real host installs.
         watchSecondaryButton()
+        adaptToWatch()
 
         lifecycleScope.launch {
             ServiceLocator.service.collect { current ->
@@ -105,7 +110,13 @@ class DemoActivity : ComponentActivity() {
                     ServiceLocator.bind(realService)
                     scenario = null
                 }
-                LocalizedContent { VectorTheme { VectorApp() } }
+                LocalizedContent {
+                    CompositionLocalProvider(
+                        LocalDialogLocalizer provides { content -> LocalizedOverlay(content) }
+                    ) {
+                        VectorTheme { VectorApp() }
+                    }
+                }
             }
         }
     }

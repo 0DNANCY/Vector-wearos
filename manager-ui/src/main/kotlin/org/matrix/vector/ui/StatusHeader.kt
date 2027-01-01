@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import kotlin.random.Random
@@ -59,6 +61,8 @@ import kotlinx.coroutines.delay
 import org.matrix.vector.ui.ambience.AmbienceKind
 import org.matrix.vector.ui.ambience.AmbienceSettings
 import org.matrix.vector.ui.ambience.AmbientSurface
+import org.matrix.vector.ui.watch.isWatch
+import org.matrix.vector.ui.watch.watchSideInset
 
 /**
  * The four looks the status header can wear, decoupled from any one app's domain.
@@ -163,6 +167,25 @@ fun StatusHeader(
             settings = ambienceSettings,
         )
 
+        if (isWatch()) {
+            WatchStatus(
+                brand = brand,
+                statusWord = statusWord,
+                tone = tone,
+                tint = onContainer,
+                statusContentDescription = statusContentDescription,
+                hintStatus = hintStatus,
+                onOpenStatus = onOpenStatus,
+                appearanceLabel = appearanceLabel,
+                onOpenAppearance = onOpenAppearance,
+                languageLabel = languageLabel,
+                onOpenLanguage = onOpenLanguage,
+                onBrandTap = onBrandTap,
+                detail = detail,
+            )
+            return@Box
+        }
+
         Column(
             modifier =
                 Modifier.windowInsetsPadding(WindowInsets.statusBars)
@@ -256,6 +279,92 @@ fun StatusHeader(
 }
 
 /**
+ * The same content stacked down the middle, which is where a round screen is wide enough for it:
+ * beside each other the badge, the words and the buttons need a phone's width.
+ */
+@Composable
+private fun WatchStatus(
+    brand: String,
+    statusWord: String,
+    tone: StatusTone,
+    tint: Color,
+    statusContentDescription: String,
+    hintStatus: Boolean,
+    onOpenStatus: (() -> Unit)?,
+    appearanceLabel: String?,
+    onOpenAppearance: (() -> Unit)?,
+    languageLabel: String?,
+    onOpenLanguage: (() -> Unit)?,
+    onBrandTap: (() -> Unit)?,
+    detail: (@Composable (contentColor: Color) -> Unit)?,
+) {
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 12.dp + watchSideInset())
+                .padding(top = 6.dp, bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onOpenAppearance != null) {
+                IconButton(onClick = onOpenAppearance, modifier = Modifier.size(ICON_BUTTON)) {
+                    Icon(
+                        Icons.Rounded.Palette,
+                        contentDescription = appearanceLabel,
+                        tint = tint,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
+            StatusIndicator(
+                tone = tone,
+                tint = tint,
+                hint = hintStatus,
+                onClick = onOpenStatus,
+                contentDescription = statusContentDescription,
+                still = true,
+            )
+            if (onOpenLanguage != null) {
+                IconButton(onClick = onOpenLanguage, modifier = Modifier.size(ICON_BUTTON)) {
+                    Icon(
+                        Icons.Rounded.Language,
+                        contentDescription = languageLabel,
+                        tint = tint,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = brand,
+            style = MaterialTheme.typography.labelLarge,
+            color = tint.copy(alpha = 0.62f),
+            modifier =
+                if (onBrandTap == null) Modifier
+                else
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onBrandTap,
+                    ),
+        )
+        Text(
+            text = statusWord,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = tint,
+            textAlign = TextAlign.Center,
+        )
+        detail?.invoke(tint)
+    }
+}
+
+/**
  * The status badge: a shape that changes with [tone], a breath while Active, and — only when it is a
  * door to somewhere ([onClick] non-null) and [hint] is set — a periodic turn into a gear, the one
  * symbol everyone reads as "there are settings here". When [onClick] is null it is a pure indicator:
@@ -268,6 +377,8 @@ private fun StatusIndicator(
     hint: Boolean,
     onClick: (() -> Unit)?,
     contentDescription: String,
+    /** Drops the breath, which redraws for as long as the header is on screen. */
+    still: Boolean = false,
 ) {
     val corner by
         animateFloatAsState(
@@ -280,14 +391,17 @@ private fun StatusIndicator(
             label = "indicatorCorner",
         )
 
-    val breathing = rememberInfiniteTransition(label = "indicatorBreath")
-    val pulse by
-        breathing.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.05f,
-            animationSpec = infiniteRepeatable(tween(1900), RepeatMode.Reverse),
-            label = "indicatorPulse",
-        )
+    val pulse =
+        if (still) 1f
+        else
+            rememberInfiniteTransition(label = "indicatorBreath")
+                .animateFloat(
+                    initialValue = 1f,
+                    targetValue = 1.05f,
+                    animationSpec = infiniteRepeatable(tween(1900), RepeatMode.Reverse),
+                    label = "indicatorPulse",
+                )
+                .value
 
     val icon =
         when (tone) {

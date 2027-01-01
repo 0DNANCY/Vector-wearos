@@ -59,6 +59,9 @@ import org.matrix.vector.ui.navigation.PanelEditDone
 import org.matrix.vector.ui.navigation.rememberNavigator
 import org.matrix.vector.ui.store.RepoDetailsScreen
 import org.matrix.vector.ui.store.RepoScreen
+import org.matrix.vector.ui.watch.WatchPanelNav
+import org.matrix.vector.ui.watch.isWatch
+import org.matrix.vector.ui.watch.swipeBack
 
 /**
  * The app shell.
@@ -105,6 +108,7 @@ fun VectorApp() {
         val settings = ServiceLocator.settings
         val floating by settings.floatingNav.collectAsStateWithLifecycle()
         val editing = navigator.editingPanels
+        val watch = isWatch()
         // The container shows only at the root of a panel. On a detail screen none of the items is
         // the current destination, and a navigation bar highlighting nothing is worse than none.
         val atRoot = !navigator.canGoBack
@@ -120,7 +124,7 @@ fun VectorApp() {
         // PanelBar has to be told which axis it is laying items along. Entering edit mode overrules
         // the floating setting for as long as it lasts — there is nothing to rearrange otherwise.
         val suiteType =
-            if (floating && !editing) NavigationSuiteType.None
+            if ((floating || watch) && !editing) NavigationSuiteType.None
             else NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
 
         NavigationSuiteScaffold(
@@ -147,7 +151,7 @@ fun VectorApp() {
                 if (editing) PanelEditDone(onDone = { navigator.editingPanels = false })
             },
         ) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().swipeBack(enabled = watch && !atRoot)) {
                 NavDisplay(
                     backStack = navigator.backStack,
                     onBack = { navigator.back() },
@@ -176,6 +180,12 @@ fun VectorApp() {
                         current = navigator.currentTopLevel,
                         onSelect = { route -> navigator.switchTo(route) },
                         settings = VectorFloatingNavSettings,
+                    )
+                } else if (watch && !editing && atRoot) {
+                    WatchPanelNav(
+                        panels = navigator.panels,
+                        current = navigator.currentTopLevel,
+                        onSelect = { route -> navigator.switchTo(route) },
                     )
                 }
             }

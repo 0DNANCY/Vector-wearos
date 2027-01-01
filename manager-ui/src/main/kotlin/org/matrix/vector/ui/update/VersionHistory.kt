@@ -16,9 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import org.matrix.vector.ui.LocalDialogLocalizer
 import org.matrix.vector.ui.SheetHeading
 import org.matrix.vector.ui.sheetRowColors
+import org.matrix.vector.ui.watch.rememberPanelSheetState
 
 /**
  * Where a version stands relative to the running build — the one distinction each row is marked by.
@@ -84,7 +83,7 @@ fun VersionHistorySheet(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
     val colors = MaterialTheme.colorScheme
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {

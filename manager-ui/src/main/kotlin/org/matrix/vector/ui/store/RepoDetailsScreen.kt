@@ -6,8 +6,8 @@ import org.matrix.vector.ui.ScrollingLabel
 import org.matrix.vector.ui.SheetHeading
 import org.matrix.vector.ui.sheetRowColors
 import org.matrix.vector.ui.theme.Mono
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
+import org.matrix.vector.ui.watch.scrollsTopBar
+import org.matrix.vector.ui.watch.watchTopBarBehavior
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.MoreVert
@@ -38,6 +38,8 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -93,6 +95,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.matrix.vector.ui.LocalDialogLocalizer
+import org.matrix.vector.ui.watch.dockedOnWatch
+import org.matrix.vector.ui.watch.rememberPanelSheetState
 
 /**
  * One module, in full — shared between apps.
@@ -145,9 +150,12 @@ fun RepoDetailsScreen(
     // from, and picking an older release from the list must not silence the newest one.
     var confirming by remember { mutableStateOf<Pair<Release, ReleaseAsset>?>(null) }
 
+    val topBarBehavior = watchTopBarBehavior()
     Scaffold(
+        modifier = Modifier.scrollsTopBar(topBarBehavior),
         topBar = {
             TopAppBar(
+                scrollBehavior = topBarBehavior,
                 title = {
                     Column {
                         Text(
@@ -322,17 +330,19 @@ fun RepoDetailsScreen(
 
     if (optionsOpen) {
         val muted by viewModel.updatesMuted.collectAsState()
-        val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+        val sheetState = rememberPanelSheetState()
         ModalBottomSheet(onDismissRequest = { optionsOpen = false }, sheetState = sheetState) {
-            Column(Modifier.padding(bottom = 24.dp)) {
-                SheetHeading(stringResource(UiR.string.store_options), Icons.Rounded.Tune)
-                ToggleRow(
-                    title = stringResource(UiR.string.store_mute_updates),
-                    icon = Icons.Rounded.NotificationsOff,
-                    checked = muted,
-                    onCheckedChange = viewModel::setUpdatesMuted,
-                    subtitle = stringResource(UiR.string.store_mute_updates_summary),
-                )
+            LocalDialogLocalizer.current {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                    SheetHeading(stringResource(UiR.string.store_options), Icons.Rounded.Tune)
+                    ToggleRow(
+                        title = stringResource(UiR.string.store_mute_updates),
+                        icon = Icons.Rounded.NotificationsOff,
+                        checked = muted,
+                        onCheckedChange = viewModel::setUpdatesMuted,
+                        subtitle = stringResource(UiR.string.store_mute_updates_summary),
+                    )
+                }
             }
         }
     }
@@ -383,7 +393,10 @@ private fun InstallBar(
     val context = LocalContext.current
     val newest = state.releases.firstOrNull { it.apks.isNotEmpty() } ?: return
 
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        modifier = Modifier.dockedOnWatch(),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
@@ -902,31 +915,35 @@ private fun InfoRow(
 @Composable
 private fun AssetSheet(release: Release, onDismiss: () -> Unit, onPick: (ReleaseAsset) -> Unit) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text(
-            text = stringResource(UiR.string.store_choose_asset),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-        release.apks.forEach { asset ->
-            ListItem(
-                modifier = Modifier.clickable { onPick(asset) },
-                supportingContent = {
-                    val size = Formatter.formatShortFileSize(context, asset.size)
-                    val downloads =
-                        asset.downloadCount?.let {
-                            context.resources.getQuantityString(
-                                UiR.plurals.store_asset_downloads,
-                                it,
-                                it,
-                            )
-                        }
-                    Text(listOfNotNull(size, downloads).joinToString("  ·  "))
-                },
-                colors = sheetRowColors,
-            ) { Text(asset.name.orEmpty()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberPanelSheetState()) {
+        LocalDialogLocalizer.current {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = stringResource(UiR.string.store_choose_asset),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                )
+                release.apks.forEach { asset ->
+                    ListItem(
+                        modifier = Modifier.clickable { onPick(asset) },
+                        supportingContent = {
+                            val size = Formatter.formatShortFileSize(context, asset.size)
+                            val downloads =
+                                asset.downloadCount?.let {
+                                    context.resources.getQuantityString(
+                                        UiR.plurals.store_asset_downloads,
+                                        it,
+                                        it,
+                                    )
+                                }
+                            Text(listOfNotNull(size, downloads).joinToString("  ·  "))
+                        },
+                        colors = sheetRowColors,
+                    ) { Text(asset.name.orEmpty()) }
+                }
+                Spacer(Modifier.navigationBarsPadding().height(16.dp))
+            }
         }
-        Spacer(Modifier.navigationBarsPadding().height(16.dp))
     }
 }
 

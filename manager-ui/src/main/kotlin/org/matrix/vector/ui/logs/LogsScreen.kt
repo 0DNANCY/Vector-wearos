@@ -74,8 +74,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -116,6 +114,10 @@ import org.matrix.vector.ui.R
 import org.matrix.vector.ui.copyToClipboard
 import org.matrix.vector.ui.sheetRowColors
 import org.matrix.vector.ui.theme.Mono
+import org.matrix.vector.ui.watch.PanelColumn
+import org.matrix.vector.ui.watch.emptyPanel
+import org.matrix.vector.ui.watch.isWatch
+import org.matrix.vector.ui.watch.rememberPanelSheetState
 
 /**
  * The diagnose surface: two log streams, read from the end.
@@ -218,7 +220,7 @@ fun LogsScreen(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbars) },
     ) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+        PanelColumn(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
             // The same header the other two list panels use, so the search field below it sits at
             // the same height on all three.
             PanelHeader(
@@ -748,7 +750,7 @@ private fun LogSettingsSheet(
     val enabled by viewModel.verboseEnabled.collectAsStateWithLifecycle()
     val enforced by viewModel.verboseEnforced.collectAsStateWithLifecycle()
     val inlineTraces by viewModel.tracesInline.collectAsStateWithLifecycle()
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
     val resetKind = viewModel.resetKind
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -781,14 +783,19 @@ private fun LogSettingsSheet(
                                 }
                             }
                         },
-                        leadingContent = {
-                            Icon(
-                                Icons.Rounded.Visibility,
-                                contentDescription = null,
-                                // The point of this row is a warning, so it is coloured like one.
-                                tint = MaterialTheme.colorScheme.tertiary,
-                            )
-                        },
+                        leadingContent =
+                            if (isWatch()) null
+                            else {
+                                {
+                                    Icon(
+                                        Icons.Rounded.Visibility,
+                                        contentDescription = null,
+                                        // The point of this row is a warning, so it is coloured
+                                        // like one.
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                    )
+                                }
+                            },
                         trailingContent = {
                             Switch(checked = enabled, onCheckedChange = { viewModel.setVerbose(it) })
                         },
@@ -965,7 +972,7 @@ private fun PartStep(
 @Composable
 private fun LogEmptyState(icon: ImageVector, title: String, body: String) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = Modifier.fillMaxSize().emptyPanel(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -994,7 +1001,7 @@ private fun LogFilterSheet(
     onToggleTag: (String) -> Unit,
     onClear: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberPanelSheetState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         LocalDialogLocalizer.current {
             Column(

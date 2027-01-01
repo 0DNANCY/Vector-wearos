@@ -65,6 +65,20 @@ would land nowhere. The conventions — prefixes, levels, what never belongs in 
 Crashes are written to `cacheDir/crash` because that is where `FileSystem.getLogs` already collects
 them from, in both of the manager's homes.
 
+## On a watch
+
+The same screens run on Wear OS, adapted in `manager-ui`'s `ui/watch` package. Everything there is a
+no-op unless `isWatch()`, so a change made for a watch must not reach a phone by another route.
+
+- The round edge is reported as system bars (`adaptToWatch`), so whatever already avoids those
+  avoids the bezel. Content that ignores the insets has to ask for `watchSideInset()`.
+- The crown is delivered as a mouse wheel over a fixed point of the window, and scrolls whatever is
+  there. A bar docked under a list needs `dockedOnWatch()`, or it swallows the turn.
+- A sheet or a dialog is its own window. It is fitted through `LocalDialogLocalizer`, so one that
+  does not wrap its content in that gets neither the density nor the crown. Use `SharedAlertDialog`:
+  Material's own leaves its text no height on a watch.
+- Anything that can outgrow about 200dp has to scroll, sheets included.
+
 ## Strings
 
 `res/values/strings.xml`, `strings_logs.xml` and `strings_store.xml`, translated into 18 locales.

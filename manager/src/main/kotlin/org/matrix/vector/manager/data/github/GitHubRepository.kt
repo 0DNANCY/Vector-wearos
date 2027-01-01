@@ -700,7 +700,7 @@ class GitHubRepository(
      * from the same three constants is how the two lists drift apart.
      */
     private fun releaseListJson(freshness: Freshness): String? =
-        runCatching { get("$API/$REPO/releases?per_page=$CANARY_FETCH", freshness) }
+        runCatching { get("$API/$RELEASES_REPO/releases?per_page=$CANARY_FETCH", freshness) }
             .onFailure { e -> logW("update: github release list unavailable", e) }
             .getOrNull()
 
@@ -932,6 +932,15 @@ class GitHubRepository(
         const val DISCUSSIONS_URL = "$REPO_URL/discussions"
 
         /**
+         * Where this fork publishes its builds, as opposed to [REPO], the project it follows.
+         *
+         * Updates must come from here: an upstream build would replace the Wear OS one. Keep it in
+         * step with `updateJson` in zygisk/module/module.prop.
+         */
+        const val RELEASES_REPO = "0dnancy/vector-wearos"
+        const val RELEASES_REPO_URL = "https://github.com/$RELEASES_REPO"
+
+        /**
          * The Actions page, filtered the way the project README's build badge filters it.
          *
          * `event:push` and `is:completed` as well as the branch: a run started by hand, or one
@@ -939,7 +948,7 @@ class GitHubRepository(
          * that already draws that line.
          */
         const val CANARY_URL =
-            "$REPO_URL/actions/workflows/core.yml" +
+            "$RELEASES_REPO_URL/actions/workflows/core.yml" +
                 "?query=event%3Apush+branch%3Amaster+is%3Acompleted"
         private const val CANARY_TAG_PREFIX = "canary-"
 

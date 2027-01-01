@@ -215,7 +215,7 @@ fun FrameworkUpdateScreen(
                 val html =
                     remember(release?.notesMarkdown) {
                         release?.notesMarkdown?.takeIf { it.isNotBlank() }?.let {
-                            releaseMarkdownToHtml(it, GitHubRepository.REPO_URL)
+                            releaseMarkdownToHtml(it, GitHubRepository.RELEASES_REPO_URL)
                         }
                     }
                 when {

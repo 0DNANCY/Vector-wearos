@@ -1,0 +1,174 @@
+name: Release
+
+# Builds the flashable zips from the chosen branch, then tags that commit and publishes them.
+#
+# Started by hand only: a pushed `v*` tag is already built and published by core.yml, and listening
+# for it here as well would publish the same release twice. The tag this workflow creates does not
+# start core.yml either, because GitHub does not trigger workflows from GITHUB_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本标签 / Version tag, e.g. v2.2.wear1 (no hyphens)"
+        required: true
+        type: string
+      prerelease:
+        description: "标记为预发布 / Mark as prerelease"
+        default: false
+        type: boolean
+      notes:
+        description: "更新说明，留空则自动生成 / Release notes, generated when empty"
+        required: false
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.version }}
+      VECTOR_BUILD_REPOSITORY: ${{ github.repository }}
+      VECTOR_BUILD_COMMIT: ${{ github.sha }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          # The version code is the commit count and the version name is the newest tag.
+          fetch-depth: 0
+
+      # Gradle takes the version name from the highest tag, so the tag has to exist before the
+      # build. It stays local until the release is published, so a failed build leaves nothing behind.
+      - name: Prepare version
+        run: |
+          set -euo pipefail
+          # core.yml splits the zip's name on hyphens, so one in the version would break it.
+          if ! [[ "$TAG" =~ ^v[0-9]+(\.[0-9A-Za-z]+)+$ ]]; then
+            echo "::error::Invalid version '$TAG'. Expected something like v2.3 or v2.2.wear1."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG already exists. Choose a new version."
+            exit 1
+          fi
+          git tag "$TAG"
+          newest=$(git tag --list --sort=-v:refname | sed -n 1p)
+          if [ "$newest" != "$TAG" ]; then
+            echo "::error::$TAG is lower than the existing tag $newest."
+            exit 1
+          fi
+
+      - name: Check translations
+        run: |
+          python3 manager/tools/check_translations.py manager/src/main/res
+          python3 manager/tools/check_translations.py daemon/src/main/res
+
+      - name: Write key
+        env:
+          KEY_STORE: ${{ secrets.KEY_STORE }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          ALIAS: ${{ secrets.ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEY_STORE" ]; then
+            echo "::warning::KEY_STORE is not set; signing with a debug key that changes on every run."
+            exit 0
+          fi
+          {
+            echo "androidStorePassword=$KEY_STORE_PASSWORD"
+            echo "androidKeyAlias=$ALIAS"
+            echo "androidKeyPassword=$KEY_PASSWORD"
+            echo "androidStoreFile=key.jks"
+          } >> gradle.properties
+          printf '%s' "$KEY_STORE" | base64 --decode > key.jks
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Setup ninja
+        uses: seanmiddleditch/gha-setup-ninja@v6
+        with:
+          version: 1.13.2
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      # As in core.yml: the SDK's CMake ships a Ninja too old for C++20 modules.
+      - name: Remove Android's cmake
+        run: rm -rf "$ANDROID_HOME/cmake"
+
+      - name: Build with Gradle
+        run: ./gradlew zipAll
+
+      - name: Collect zips
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cp zygisk/release/Vector-"$TAG"-*-Release.zip zygisk/release/Vector-"$TAG"-*-Debug.zip dist/
+          cd dist
+          sha256sum -- *.zip | tee SHA256SUMS.txt
+
+      # Needed to read an obfuscated stack trace or a native crash from this release.
+      - name: Upload mappings and symbols
+        uses: actions/upload-artifact@v7
+        with:
+          name: debug-info-${{ inputs.version }}
+          path: |
+            zygisk/build/outputs/mapping
+            manager/build/outputs/mapping
+            daemon/build/outputs/mapping
+            zygisk/build/symbols
+            daemon/build/symbols
+            dex2oat/build/symbols
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          args=(--target "$GITHUB_SHA" --title "Vector $TAG")
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          else
+            args+=(--latest)
+          fi
+          if [ -n "$NOTES" ]; then
+            printf '%s\n' "$NOTES" > dist/changelog.md
+          else
+            gh api "repos/$GH_REPO/releases/generate-notes" \
+              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" --jq .body > dist/changelog.md
+          fi
+          args+=(--notes-file dist/changelog.md)
+
+          # What module.prop's updateJson resolves to, through releases/latest/download. Root
+          # managers read it to offer updates, so every stable release has to carry one.
+          zip=$(basename dist/Vector-"$TAG"-*-Release.zip)
+          code=${zip#"Vector-$TAG-"}
+          code=${code%-Release.zip}
+          base="$GITHUB_SERVER_URL/$GH_REPO/releases/download/$TAG"
+          jq -n --arg version "$TAG" --argjson code "$code" \
+            --arg zip "$base/$zip" --arg changelog "$base/changelog.md" \
+            '{version: $version, versionCode: $code, zipUrl: $zip, changelog: $changelog}' \
+            | tee dist/update.json
+
+          # The tag exists only in this checkout; removing it lets gh create it on GitHub from
+          # --target instead of refusing because it was never pushed.
+          git tag -d "$TAG"
+          gh release create "$TAG" "${args[@]}" dist/*

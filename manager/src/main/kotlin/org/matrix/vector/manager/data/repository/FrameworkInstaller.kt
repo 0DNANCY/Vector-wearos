@@ -3,6 +3,9 @@ package org.matrix.vector.manager.data.repository
 import android.content.Context
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
+import java.util.zip.CRC32
+import java.util.zip.ZipFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -115,7 +118,7 @@ class FrameworkInstaller(
      * refused means untouched: clearing [lines] on a press that starts nothing would empty the log
      * of the flash that is actually running.
      */
-    fun start(url: String, declaredSize: Long, fileName: String) {
+    fun start(url: String, declaredSize: Long, fileName: String, sha256: String?) {
         if (job?.isActive == true) return
         _lines.value = emptyList()
         // Built here rather than on the download's own thread so that [cancelDownload] has
@@ -141,7 +144,7 @@ class FrameworkInstaller(
         // Here rather than when the first byte lands: opening the connection can take seconds, and
         // a press that leaves the Install button sitting where it was reads as a press that missed.
         _state.value = FlashStep.Downloading(0, declaredSize)
-        job = scope.launch { flash(call, declaredSize, fileName) }
+        job = scope.launch { flash(call, declaredSize, fileName, sha256) }
     }
 
     /**
@@ -207,10 +210,15 @@ class FrameworkInstaller(
      * there is nothing to stop, because an installer half way through writing a module tree cannot
      * be recalled and abandoning the wait would throw away the exit code and change nothing else.
      */
-    private suspend fun flash(call: Call, declaredSize: Long, fileName: String) {
+    private suspend fun flash(
+        call: Call,
+        declaredSize: Long,
+        fileName: String,
+        sha256: String?,
+    ) {
         val zip =
             try {
-                download(call, declaredSize, fileName)
+                download(call, declaredSize, fileName, sha256)
             } catch (_: DownloadAbandoned) {
                 // Called off, not broken. Nothing reached the device and nothing is left in the
                 // cache, so there is no failure to report and nothing for the reader to put away:
@@ -240,7 +248,12 @@ class FrameworkInstaller(
         }
     }
 
-    private suspend fun download(call: Call, declaredSize: Long, fileName: String): File =
+    private suspend fun download(
+        call: Call,
+        declaredSize: Long,
+        fileName: String,
+        expectedSha256: String?,
+    ): File =
         withContext(Dispatchers.IO) {
             val target = File(context.cacheDir, fileName)
 
@@ -251,6 +264,7 @@ class FrameworkInstaller(
                     }
                     val body = response.body
                     val total = body.contentLength().takeIf { it > 0 } ?: declaredSize
+                    val digest = MessageDigest.getInstance("SHA-256")
 
                     target.outputStream().use { out ->
                         body.byteStream().use { input ->
@@ -261,11 +275,29 @@ class FrameworkInstaller(
                                 val read = input.read(buffer)
                                 if (read == -1) break
                                 out.write(buffer, 0, read)
+                                digest.update(buffer, 0, read)
                                 written += read
                                 _state.value = FlashStep.Downloading(written, total)
                             }
+
+                            if (total > 0 && written != total) {
+                                throw IOException(
+                                    "Incomplete download: expected $total bytes, received $written"
+                                )
+                            }
                         }
                     }
+
+                    if (expectedSha256 != null) {
+                        val actual = digest.digest().toHexString()
+                        if (!actual.equals(expectedSha256, ignoreCase = true)) {
+                            throw IOException(
+                                "ZIP checksum mismatch: expected $expectedSha256, received $actual"
+                            )
+                        }
+                    }
+
+                    verifyZip(target) { call.isCanceled() }
                 }
                 target
             } catch (e: Throwable) {
@@ -285,6 +317,54 @@ class FrameworkInstaller(
                 // including the successful one: from this point the flash is the daemon's and
                 // there must be nothing left for a cancel to reach.
                 transfer = null
+            }
+        }
+
+    private fun verifyZip(file: File, isCancelled: () -> Boolean) {
+        ZipFile(file).use { zip ->
+            var hasModuleProp = false
+            var hasCustomizeScript = false
+            val buffer = ByteArray(DOWNLOAD_BUFFER)
+
+            zip.entries().asSequence().filterNot { it.isDirectory }.forEach { entry ->
+                if (isCancelled()) throw DownloadAbandoned()
+                hasModuleProp = hasModuleProp || entry.name == "module.prop"
+                hasCustomizeScript = hasCustomizeScript || entry.name == "customize.sh"
+                val crc = CRC32()
+                var size = 0L
+
+                zip.getInputStream(entry).use { input ->
+                    while (true) {
+                        if (isCancelled()) throw DownloadAbandoned()
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        crc.update(buffer, 0, read)
+                        size += read
+                    }
+                }
+
+                if (size != entry.size || crc.value != entry.crc) {
+                    throw IOException(
+                        "ZIP entry ${entry.name} is corrupt " +
+                            "(expected ${entry.size} bytes / CRC ${entry.crc}, " +
+                            "received $size / CRC ${crc.value})"
+                    )
+                }
+            }
+
+            if (isCancelled()) throw DownloadAbandoned()
+            if (!hasModuleProp || !hasCustomizeScript) {
+                throw IOException("ZIP is not a Vector module archive")
+            }
+        }
+    }
+
+    private fun ByteArray.toHexString(): String =
+        buildString(size * 2) {
+            for (byte in this@toHexString) {
+                val value = byte.toInt() and 0xff
+                append(HEX[value ushr 4])
+                append(HEX[value and 0xf])
             }
         }
 
@@ -340,5 +420,6 @@ class FrameworkInstaller(
     private companion object {
         const val DOWNLOAD_BUFFER = 64 * 1024
         const val MAX_LINES = 500
+        const val HEX = "0123456789abcdef"
     }
 }

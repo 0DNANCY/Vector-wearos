@@ -244,6 +244,7 @@ data class GhReleaseAsset(
     val id: Long,
     val name: String,
     val size: Long = 0,
+    val digest: String? = null,
     @SerialName("browser_download_url") val downloadUrl: String? = null,
 )
 
@@ -361,6 +362,7 @@ data class CanaryArtifact(
     val name: String,
     val sizeInBytes: Long,
     val downloadUrl: String?,
+    val sha256: String? = null,
 ) {
     val variant: ZipVariant
         get() =

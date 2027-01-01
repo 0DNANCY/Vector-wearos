@@ -798,12 +798,21 @@ class GitHubRepository(
                                         name = it.name,
                                         sizeInBytes = it.size,
                                         downloadUrl = it.downloadUrl,
+                                        sha256 = it.digest?.sha256Digest(),
                                     )
                                 },
                     )
                 }
                 .sortedByDescending { it.versionCode }
         }
+
+    private fun String.sha256Digest(): String? {
+        val value = removePrefix("sha256:").trim().lowercase()
+        return value.takeIf {
+            it.length == SHA256_HEX_LENGTH &&
+                it.all { char -> char.isDigit() || char in 'a'..'f' }
+        }
+    }
 
     /**
      * The build number a release represents, or null when it is not comparable with ours.
@@ -976,6 +985,7 @@ class GitHubRepository(
 
         /** The only status that is an answer about a person rather than about the hour. */
         private const val HTTP_NOT_FOUND = 404
+        private const val SHA256_HEX_LENGTH = 64
 
         /**
          * A name shaped like a handle rather than a display name.
